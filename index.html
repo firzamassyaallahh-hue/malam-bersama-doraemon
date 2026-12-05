@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MALAM BERSAMA DORAEMON</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:Arial,sans-serif;
+  background:#050d20;
+  color:white;
+  min-height:100vh;
+  overflow:hidden;
+}
+.scene{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  position:relative;
+  padding:25px;
+  background:
+  linear-gradient(180deg,rgba(2,8,25,.35),#050d20),
+  url('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1600&q=85') center/cover;
+}
+.scene:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle at center,transparent,#020817 85%);
+}
+.content{
+  position:relative;
+  z-index:2;
+  width:100%;
+  max-width:550px;
+}
+.logo{
+  font-size:clamp(34px,8vw,65px);
+  font-weight:1000;
+  line-height:1.05;
+  color:#66c9ff;
+  text-shadow:0 0 25px #168bff;
+  margin-bottom:12px;
+}
+.subtitle{
+  color:#c4d8ef;
+  font-size:13px;
+  letter-spacing:4px;
+  margin-bottom:35px;
+}
+.character{
+  font-size:90px;
+  margin-bottom:15px;
+  filter:drop-shadow(0 0 20px #168bff);
+  animation:float 3s ease-in-out infinite;
+}
+@keyframes float{
+  50%{transform:translateY(-12px)}
+}
+.buttons{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  max-width:300px;
+  margin:auto;
+}
+button{
+  padding:16px;
+  border:1px solid #409fff;
+  border-radius:12px;
+  background:linear-gradient(135deg,#168bff,#0751b9);
+  color:white;
+  font-weight:bold;
+  font-size:15px;
+  cursor:pointer;
+  transition:.2s;
+}
+button:hover{
+  transform:scale(1.04);
+  box-shadow:0 0 20px #168bff;
+}
+.secondary{
+  background:rgba(8,25,55,.8);
+}
+.footer{
+  margin-top:30px;
+  color:#8299b7;
+  font-size:11px;
+}
+.panel{
+  display:none;
+  margin-top:20px;
+  padding:20px;
+  border:1px solid #398bff;
+  background:rgba(3,15,38,.95);
+  border-radius:15px;
+}
+.panel p{margin:12px 0;color:#c6d8ee}
+.back{margin-top:15px;width:100%}
+</style>
+</head>
+<body>
+
+<main class="scene">
+<div class="content">
+
+<div class="character">🔵</div>
+
+<h1 class="logo">
+MALAM BERSAMA<br>DORAEMON
+</h1>
+
+<p class="subtitle">ONE NIGHT • ONE MYSTERY</p>
+
+<div class="buttons" id="menu">
+<button onclick="playGame()">▶ MULAI BERMAIN</button>
+<button onclick="showPanel('multi')">👥 MULTIPLAYER</button>
+<button class="secondary" onclick="showPanel('settings')">⚙ SETTINGS</button>
+<button class="secondary" onclick="showPanel('credits')">ⓘ CREDITS</button>
+</div>
+
+<div class="panel" id="panel">
+<h2 id="panelTitle"></h2>
+<p id="panelText"></p>
+<button class="back secondary" onclick="backMenu()">KEMBALI</button>
+</div>
+
+<div class="footer">
+FAN-MADE GAME • NOT OFFICIAL
+<br>© 2026 MALAM BERSAMA DORAEMON
+</div>
+
+</div>
+</main>
+
+<script>
+function showPanel(type){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('panel').style.display='block';
+
+  const title=document.getElementById('panelTitle');
+  const text=document.getElementById('panelText');
+
+  if(type==='multi'){
+    title.textContent='MULTIPLAYER';
+    text.textContent='Mode bermain bersama teman sedang dalam pengembangan.';
+  }
+
+  if(type==='settings'){
+    title.textContent='SETTINGS';
+    text.textContent='Pengaturan game akan segera tersedia.';
+  }
+
+  if(type==='credits'){
+    title.textContent='CREDITS';
+    text.textContent='Game fan-made oleh Official Firzhh Group.';
+  }
+}
+
+function backMenu(){
+  document.getElementById('panel').style.display='none';
+  document.getElementById('menu').style.display='flex';
+}
+
+function playGame(){
+  alert('Petualangan MALAM BERSAMA DORAEMON akan segera dimulai!');
+}
+</script>
+
+</body>
+</html>
+
