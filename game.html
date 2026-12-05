@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Malam Bersama Doraemon - 3D</title>
+<style>
+*{margin:0;box-sizing:border-box}
+body{overflow:hidden;background:#071329;font-family:Arial;color:white}
+#game{width:100vw;height:100vh;display:block}
+#hud{position:fixed;top:15px;left:15px;z-index:5}
+#hud h2{font-size:17px;color:#70caff}
+#hud p{font-size:12px;margin-top:5px}
+#message{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#102b50dd;padding:12px 18px;border-radius:12px;font-size:13px;z-index:5;white-space:nowrap}
+#controls{position:fixed;bottom:65px;left:20px;display:grid;grid-template-columns:repeat(3,48px);gap:5px;z-index:6}
+#controls button{width:48px;height:48px;border:1px solid #8bcaff;background:#174a82cc;color:white;border-radius:12px;font-size:20px;touch-action:none}
+#controls button:active{background:#328fe7}
+#look{position:fixed;bottom:65px;right:20px;background:#174a82cc;border:1px solid #8bcaff;padding:12px;border-radius:12px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="hud">
+<h2>🌙 MALAM BERSAMA DORAEMON</h2>
+<p>AREA: RUMAH NOBITA</p>
+<p id="status">Jelajahi lingkungan...</p>
+</div>
+
+<div id="message">Selamat datang. Jelajahi rumah ini!</div>
+
+<div id="controls">
+<div></div><button data-move="forward">▲</button><div></div>
+<button data-move="left">◀</button><button data-move="backward">▼</button><button data-move="right">▶</button>
+</div>
+
+<div id="look">MODE 3D</div>
+<canvas id="game"></canvas>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x071329);
+scene.fog = new THREE.Fog(0x071329,20,65);
+
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
+
+const renderer = new THREE.WebGLRenderer({
+canvas:document.getElementById('game'),
+antialias:false
+});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+
+scene.add(new THREE.HemisphereLight(0x91bdff,0x17202e,2));
+
+const moonLight = new THREE.DirectionalLight(0x9fcaff,2);
+moonLight.position.set(-10,20,10);
+scene.add(moonLight);
+
+function material(color){
+return new THREE.MeshStandardMaterial({color});
+}
+
+function cube(x,y,z,sx,sy,sz,color){
+const obj=new THREE.Mesh(
+new THREE.BoxGeometry(sx,sy,sz),
+material(color)
+);
+obj.position.set(x,y,z);
+scene.add(obj);
+return obj;
+}
+
+// Ground
+cube(0,-.3,0,100,.5,100,0x182b35);
+
+// Road
+cube(0,-.02,8,100,.1,4,0x303b4c);
+
+// House
+cube(0,2,-10,13,4,9,0xddd2b7);
+cube(0,4.6,-10,15,1,10,0x273c59);
+
+// Roof
+const roof = new THREE.Mesh(
+new THREE.ConeGeometry(9,4,4),
+material(0x263d60)
+);
+roof.position.set(0,6.8,-10);
+roof.rotation.y=Math.PI/4;
+scene.add(roof);
+
+// Door
+cube(0,1,-5.42,1.5,2.3,.15,0x714a32);
+
+// Windows
+cube(-4,2.5,-5.4,2,1.5,.15,0x75bde7);
+cube(4,2.5,-5.4,2,1.5,.15,0x75bde7);
+
+// Trees
+for(let i=0;i<16;i++){
+const x=(Math.random()-.5)*55;
+const z=(Math.random()-.5)*55;
+if(Math.abs(x)<10&&z<-4)continue;
+
+cube(x,1,z,.5,2,.5,0x70472e);
+
+const leaves=new THREE.Mesh(
+new THREE.ConeGeometry(2,5,6),
+material(0x164c43)
+);
+leaves.position.set(x,4,z);
+scene.add(leaves);
+}
+
+// Street lamps
+for(let i=0;i<5;i++){
+const x=-15+i*7;
+cube(x,2,5,.15,4,.15,0x53657a);
+const light=new THREE.PointLight(0x75baff,5,10);
+light.position.set(x,4,5);
+scene.add(light);
+}
+
+// Player
+const player = new THREE.Group();
+scene.add(player);
+
+const body = new THREE.Mesh(
+new THREE.CylinderGeometry(.38,.42,1.1,8),
+material(0x398dff)
+);
+body.position.y=1;
+player.add(body);
+
+const head = new THREE.Mesh(
+new THREE.SphereGeometry(.42,12,10),
+material(0xffd4ae)
+);
+head.position.y=1.85;
+player.add(head);
+
+const hair = new THREE.Mesh(
+new THREE.SphereGeometry(.44,12,8),
+material(0x25232c)
+);
+hair.scale.set(1,.5,1);
+hair.position.y=2.08;
+player.add(hair);
+
+player.position.set(0,0,5);
+
+const keys={};
+let yaw=0;
+
+function move(key,value){
+keys[key]=value;
+}
+
+document.querySelectorAll('[data-move]').forEach(btn=>{
+const key=btn.dataset.move;
+btn.addEventListener('pointerdown',e=>{
+e.preventDefault();
+move(key,true);
+});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>{
+btn.addEventListener(ev,()=>move(key,false));
+});
+});
+
+addEventListener('keydown',e=>{
+const map={
+w:'forward',ArrowUp:'forward',
+s:'backward',ArrowDown:'backward',
+a:'left',ArrowLeft:'left',
+d:'right',ArrowRight:'right'
+};
+if(map[e.key])keys[map[e.key]]=true;
+});
+
+addEventListener('keyup',e=>{
+const map={
+w:'forward',ArrowUp:'forward',
+s:'backward',ArrowDown:'backward',
+a:'left',ArrowLeft:'left',
+d:'right',ArrowRight:'right'
+};
+if(map[e.key])keys[map[e.key]]=false;
+});
+
+function animate(){
+requestAnimationFrame(animate);
+
+const speed=.11;
+const forward=new THREE.Vector3(
+-Math.sin(yaw),0,-Math.cos(yaw)
+);
+const right=new THREE.Vector3(
+Math.cos(yaw),0,-Math.sin(yaw)
+);
+
+if(keys.forward)player.position.addScaledVector(forward,speed);
+if(keys.backward)player.position.addScaledVector(forward,-speed);
+if(keys.left)player.position.addScaledVector(right,-speed);
+if(keys.right)player.position.addScaledVector(right,speed);
+
+player.position.x=THREE.MathUtils.clamp(player.position.x,-45,45);
+player.position.z=THREE.MathUtils.clamp(player.position.z,-45,45);
+
+const cameraOffset=new THREE.Vector3(
+Math.sin(yaw)*8,5,Math.cos(yaw)*8
+);
+camera.position.copy(player.position).add(cameraOffset);
+camera.lookAt(player.position.x,1,player.position.z);
+
+renderer.render(scene,camera);
+}
+
+animate();
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+
+</script>
+</body>
+</html>
