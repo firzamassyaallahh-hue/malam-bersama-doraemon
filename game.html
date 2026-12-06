@@ -260,8 +260,8 @@ player.add(body);
 
 const torso=box(body,0,1.55,0,1.05,1.35,.58,mat.blue);
 const head=sphere(body,0,2.65,0,.53,mat.skin);
-sphere(body,-.19,2.72,.46,.055,mat.black);
-sphere(body,.19,2.72,.46,.055,mat.black);
+sphere(body,-.19,2.72,-.46,.055,mat.black);
+sphere(body,.19,2.72,-.46,.055,mat.black);
 
 const leftArm=new THREE.Group();
 const rightArm=new THREE.Group();
@@ -314,8 +314,8 @@ canvas.addEventListener("pointermove",e=>{
   if(activePointers.size===1&&dragging){
     const dx=e.clientX-lastX;
     const dy=e.clientY-lastY;
-    yaw-=dx*.006;
-    pitch+=dy*.005;
+    yaw-=dx*.010;
+pitch+=dy*.008;
     pitch=THREE.MathUtils.clamp(pitch,.04,1.25);
     lastX=e.clientX;
     lastY=e.clientY;
