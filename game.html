@@ -4,546 +4,483 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#071426">
-<title>Malam Bersama Doraemon 3D</title>
+<title>Malam Bersama Doraemon</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;font-family:Arial,sans-serif;touch-action:none;user-select:none}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#080d12;font-family:Arial;touch-action:none}
 #game{position:fixed;inset:0}
-canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;color:white}
-#top{position:absolute;top:15px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center}
-#brand{font-size:15px;font-weight:900;letter-spacing:1.5px;text-shadow:0 2px 8px #000}
-#mission{background:#07182dcc;padding:10px 15px;border:1px solid #ffffff35;border-radius:14px;font-size:12px}
-#joystick{position:absolute;bottom:25px;left:25px;width:120px;height:120px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff75;pointer-events:auto;touch-action:none}
-#stick{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#d9f3ff;border:3px solid white;box-shadow:0 3px 12px #0007}
-.actions{position:absolute;bottom:30px;right:25px;display:flex;gap:14px;align-items:end;pointer-events:auto}
-.action{width:66px;height:66px;border-radius:50%;border:2px solid #ffffffa0;background:#102c49e8;color:white;font-size:12px;font-weight:bold;touch-action:none}
-#jump{width:76px;height:76px;background:#087bdc}
-#hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font-size:11px;color:#ffffffb0;white-space:nowrap}
-#rotate{display:none;position:fixed;inset:0;z-index:10;background:#071426;color:white;align-items:center;justify-content:center;text-align:center;padding:30px}
-#rotate strong{font-size:23px}
-#rotate p{color:#b8d5ee;line-height:1.6}
-@media(orientation:portrait){#rotate{display:flex}}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+#logo{position:absolute;top:15px;left:17px;color:#f4d18c;font-size:12px;letter-spacing:2px;text-shadow:0 0 12px #ffb33d}
+#info{position:absolute;top:35px;left:17px;color:#b8c1c2;font-size:10px}
+#joystick{position:absolute;bottom:25px;left:25px;width:118px;height:118px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff18;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#dcecf0cc;border:2px solid white}
+#actions{position:absolute;right:23px;bottom:29px;display:flex;gap:12px;pointer-events:auto}
+.action{width:68px;height:68px;border-radius:50%;border:1px solid #ffffff88;background:#172b38dd;color:white;font-weight:bold;font-size:12px;touch-action:none}
+.action:active{background:#8b713c}
+#shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 43%,#0009 100%)}
+#crosshair{display:none;position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff9;transform:translate(-50%,-50%)}
+#portrait{display:none;position:fixed;inset:0;background:#07111a;color:white;z-index:20;align-items:center;justify-content:center;text-align:center;padding:30px}
+@media(orientation:portrait) and (max-width:800px){#portrait{display:flex}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud">
- <div id="top">
-  <div id="brand">DORAEMON 3D</div>
-  <div id="mission">🌙 MALAM PERTAMA · Jelajahi desa</div>
- </div>
+ <div id="logo">MALAM BERSAMA DORAEMON</div>
+ <div id="info">Geser layar untuk kamera • Cubit untuk zoom POV</div>
  <div id="joystick"><div id="stick"></div></div>
- <div class="actions">
+ <div id="actions">
   <button class="action" id="run">LARI</button>
   <button class="action" id="jump">LOMPAT</button>
  </div>
- <div id="hint">Geser layar untuk memutar kamera</div>
+ <div id="crosshair"></div>
 </div>
-<div id="rotate">
- <div>
-  <div style="font-size:55px">📱</div>
-  <strong>Putar HP kamu</strong>
-  <p>Game ini dirancang untuk dimainkan dalam mode landscape.</p>
- </div>
-</div>
+<div id="shade"></div>
+<div id="portrait">📱<br><br>Putar HP ke posisi landscape untuk bermain.</div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const container=document.getElementById('game');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x101b36);
-scene.fog=new THREE.FogExp2(0x101b36,.008);
+scene.background=new THREE.Color(0x09121a);
+scene.fog=new THREE.FogExp2(0x111b20,.0065);
 
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.25;
-container.appendChild(renderer.domElement);
+renderer.toneMappingExposure=1.2;
+document.getElementById('game').appendChild(renderer.domElement);
 
-// Lighting
-scene.add(new THREE.HemisphereLight(0x9ecbff,0x263044,2.1));
+const M=(c,r=1,e=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,emissive:e,emissiveIntensity:e?1:0});
+const mat={
+ grass:M(0x33442d),road:M(0x202426),wall:M(0x69645b),roof:M(0x242b30),
+ wood:M(0x38291f),dark:M(0x101719),window:M(0x182b30),
+ blue:M(0x087fc0),white:M(0xf1f0e8),red:M(0xc52a2b),
+ yellow:M(0xffc85c,0.5,0xffa21c),black:M(0x101214),
+ leaf:M(0x1c3528),leaf2:M(0x2a4430),trunk:M(0x3a291e)
+};
 
-const moonLight=new THREE.DirectionalLight(0xc4dcff,2.5);
-moonLight.position.set(-30,45,-25);
-moonLight.castShadow=true;
-moonLight.shadow.mapSize.set(1536,1536);
-moonLight.shadow.camera.left=-65;
-moonLight.shadow.camera.right=65;
-moonLight.shadow.camera.top=65;
-moonLight.shadow.camera.bottom=-65;
-moonLight.shadow.bias=-.0003;
-scene.add(moonLight);
+scene.add(new THREE.HemisphereLight(0x9db7ce,0x161c14,1.25));
+const moon=new THREE.DirectionalLight(0xa8c2dc,1.25);
+moon.position.set(-30,55,-45);scene.add(moon);
 
-// Procedural textures
-function makeTexture(base,spots,count,size=512){
- const canvas=document.createElement('canvas');
- canvas.width=canvas.height=size;
- const ctx=canvas.getContext('2d');
- ctx.fillStyle=base;
- ctx.fillRect(0,0,size,size);
- for(let i=0;i<count;i++){
-  const x=Math.random()*size;
-  const y=Math.random()*size;
-  const r=1+Math.random()*5;
-  ctx.globalAlpha=.12+Math.random()*.22;
-  ctx.fillStyle=spots[Math.floor(Math.random()*spots.length)];
-  ctx.beginPath();
-  ctx.arc(x,y,r,0,Math.PI*2);
-  ctx.fill();
+function box(p,x,y,z,w,h,d,m){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;
+}
+function ball(p,x,y,z,r,m,detail=12){
+ const o=new THREE.Mesh(new THREE.SphereGeometry(r,detail,detail),m);
+ o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;
+}
+function cylinder(p,x,y,z,r1,r2,h,m,n=10){
+ const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),m);
+ o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;
+}
+function roof(p,x,y,z,w,h,d,m){
+ const o=new THREE.Mesh(new THREE.ConeGeometry(w*.72,h,4),m);
+ o.position.set(x,y,z);o.rotation.y=Math.PI/4;o.scale.z=d/w;
+ o.castShadow=true;p.add(o);return o;
+}
+
+// WORLD
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,350),mat.grass);
+ground.rotation.x=-Math.PI/2;ground.position.set(0,-.12,-55);
+ground.receiveShadow=true;scene.add(ground);
+
+const road=new THREE.Mesh(new THREE.PlaneGeometry(15,300),mat.road);
+road.rotation.x=-Math.PI/2;road.position.set(0,0,-55);
+road.receiveShadow=true;scene.add(road);
+
+// Road edges and markings
+for(let z=80;z>-205;z-=8){
+ box(scene,-7.7,.04,z,.18,.08,.35,M(0x8d8166));
+ box(scene,7.7,.04,z,.18,.08,.35,M(0x8d8166));
+}
+for(let z=65;z>-180;z-=15)box(scene,0,.025,z,.12,.025,5,M(0x827e68));
+
+// HOUSE BUILDER
+function smallHouse(x,z,s=1){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+ box(g,0,1.9,0,7,3.8,6,mat.wall);
+ roof(g,0,4.7,0,9,3,8,mat.roof);
+ box(g,0,1.25,3.06,1.3,2.5,.14,mat.wood);
+ for(const side of [-1,1]){
+  box(g,side*2,2.45,3.1,1.2,1.1,.12,mat.window);
+  box(g,side*2,2.45,3.18,.08,1.1,.04,mat.wood);
+  box(g,side*2,2.45,3.18,1.2,.08,.04,mat.wood);
  }
- ctx.globalAlpha=1;
- const texture=new THREE.CanvasTexture(canvas);
- texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
- texture.colorSpace=THREE.SRGBColorSpace;
- return texture;
+ box(g,0,.2,3.7,3,.4,1.2,M(0x45443c));
+ return g;
+}
+smallHouse(-16,-10,.9);
+smallHouse(16,-28,.95);
+smallHouse(-17,-47,1);
+smallHouse(17,-65,.95);
+smallHouse(-16,-82,.9);
+
+// LARGE MULTI-STOREY DORAEMON HOUSE
+const mansion=new THREE.Group();
+mansion.position.set(0,0,-119);
+scene.add(mansion);
+
+// Foundation and main structure
+box(mansion,0,.5,0,25,1,21,M(0x343633));
+box(mansion,0,5.1,0,22,9,18,M(0x777064));
+box(mansion,0,12.7,0,17,6.2,15,M(0x625f59));
+
+// Lower and upper floor bands
+box(mansion,0,9.7,0,23,.55,19,M(0x282d2c));
+box(mansion,0,15.9,0,18,.45,16,M(0x292e2c));
+
+// Main roof and upper roof
+roof(mansion,0,19.6,0,22,7,20,mat.roof);
+roof(mansion,0,18.7,-.5,15,5,14,M(0x30383a));
+
+// Side wings
+for(const side of [-1,1]){
+ box(mansion,side*12,4.2,-1,5,7,13,M(0x625e55));
+ roof(mansion,side*12,8.8,-1,6,3.5,14,mat.roof);
+ // Side chimneys
+ box(mansion,side*12,11.4,-3,1.7,4,1.8,M(0x383b39));
+ // Balcony rail
+ box(mansion,side*7,10.1,9.4,6,.2,.2,M(0x252c2c));
+ box(mansion,side*7,9.5,9.4,6,.15,.15,M(0x252c2c));
+ for(let i=0;i<7;i++)box(mansion,side*7-2.5+i*.83,9.8,9.4,.09,.7,.09,M(0x252c2c));
 }
 
-const grassTexture=makeTexture('#355a3c',['#6c8d4c','#243e2e','#9aab64'],5000);
-grassTexture.repeat.set(18,18);
+// Huge front entrance
+box(mansion,0,3.5,9.13,3.4,6.8,.25,mat.wood);
+box(mansion,0,3.5,9.3,2.6,5.8,.12,M(0x251c18));
+box(mansion,0,.5,10.3,7,.6,3,M(0x48463f));
+box(mansion,0,1,11.3,5,.4,1.4,M(0x555047));
 
-const roadTexture=makeTexture('#303b49',['#53606b','#1e2834','#68717a'],3000);
-roadTexture.repeat.set(3,24);
-
-const wallTexture=makeTexture('#c7bba7',['#e6d9c4','#958b7e','#b2a38f'],1800);
-
-const grassMat=new THREE.MeshStandardMaterial({
- map:grassTexture,roughness:1
-});
-const roadMat=new THREE.MeshStandardMaterial({
- map:roadTexture,roughness:.95
-});
-
-// Ground
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),grassMat);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
-
-const road=new THREE.Mesh(new THREE.PlaneGeometry(13,190),roadMat);
-road.rotation.x=-Math.PI/2;
-road.position.y=.025;
-road.receiveShadow=true;
-scene.add(road);
-
-const lineMat=new THREE.MeshStandardMaterial({color:0xd9d2a9});
-for(let z=-90;z<100;z+=10){
- const line=new THREE.Mesh(new THREE.BoxGeometry(.18,.025,4),lineMat);
- line.position.set(0,.05,z);
- scene.add(line);
-}
-
-// Moon
-const moon=new THREE.Mesh(
- new THREE.SphereGeometry(5,32,32),
- new THREE.MeshBasicMaterial({color:0xfff1c7})
-);
-moon.position.set(-38,39,-75);
-scene.add(moon);
-
-const moonGlow=new THREE.PointLight(0xffe8bd,1.5,100);
-moonGlow.position.copy(moon.position);
-scene.add(moonGlow);
-
-// Stars
-const starPositions=[];
-for(let i=0;i<650;i++){
- const x=(Math.random()-.5)*230;
- const y=18+Math.random()*85;
- const z=(Math.random()-.5)*230;
- starPositions.push(x,y,z);
-}
-const starGeometry=new THREE.BufferGeometry();
-starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
-const stars=new THREE.Points(
- starGeometry,
- new THREE.PointsMaterial({color:0xffffff,size:.32,sizeAttenuation:true})
-);
-scene.add(stars);
-
-// Materials
-const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({
- color,roughness,metalness
-});
-const wood=mat(0x765039);
-const roofMat=mat(0x354d70);
-const glass=mat(0x8ddcff,.2);
-const warmGlass=new THREE.MeshStandardMaterial({
- color:0xffd78a,emissive:0xffa52b,emissiveIntensity:.45
-});
-
-function box(parent,w,h,d,material,x,y,z){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
- m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- parent.add(m);
- return m;
-}
-
-// Houses
-function house(x,z,color){
- const g=new THREE.Group();
- const walls=new THREE.Mesh(
-  new THREE.BoxGeometry(10,5.5,8),
-  new THREE.MeshStandardMaterial({map:wallTexture,color,roughness:.95})
- );
- walls.position.y=2.75;
- walls.castShadow=true;
- walls.receiveShadow=true;
- g.add(walls);
-
- const roof=new THREE.Mesh(new THREE.ConeGeometry(7.5,3.8,4),roofMat);
- roof.rotation.y=Math.PI/4;
- roof.position.y=7.2;
- roof.scale.z=.85;
- roof.castShadow=true;
- g.add(roof);
-
- box(g,1.5,2.8,.18,wood,0,1.4,4.08);
-
- for(const wx of [-3,3]){
-  box(g,2.1,1.7,.15,mat(0x293e50),wx,3.5,4.12);
-  box(g,1.75,1.35,.08,glass,wx,3.5,4.2);
-  box(g,.08,1.4,.08,mat(0xe3e3db),wx,3.5,4.26);
-  box(g,1.8,.08,.08,mat(0xe3e3db),wx,3.5,4.26);
+// Large front windows on both floors
+for(const y of [3.8,12.8]){
+ for(const x of [-8,-4,4,8]){
+  box(mansion,x,y,9.18,2.5,2.6,.2,mat.window);
+  box(mansion,x,y,9.32,.12,2.6,.08,mat.wood);
+  box(mansion,x,y,9.32,2.5,.12,.08,mat.wood);
  }
- g.position.set(x,0,z);
- scene.add(g);
 }
 
-house(-19,-22,0xd6c4a8);
-house(19,-37,0xc6d0df);
-house(-20,13,0xc4b5a5);
-house(20,25,0xd5c6a9);
-house(-20,52,0xc3c9d7);
-house(20,60,0xd4bda7);
+// Decorative upper balcony
+box(mansion,0,10.1,9.8,18,.25,2.5,M(0x343a39));
+box(mansion,0,10.7,10.9,18,.18,.18,M(0x252b2a));
+for(let x=-8.5;x<=8.5;x+=1.7)box(mansion,x,10.45,10.9,.12,.7,.12,M(0x252b2a));
 
-// Trees
-function tree(x,z){
- const g=new THREE.Group();
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.3,.5,3.5,10),wood
- );
- trunk.position.y=1.75;
- trunk.castShadow=true;
- g.add(trunk);
+// Central tower
+box(mansion,0,17.3,-2,6,5,6,M(0x6a665d));
+roof(mansion,0,21,-2,8,4,8,mat.roof);
+box(mansion,0,17.5,1.1,2.3,2.2,.16,mat.window);
 
+// Doraemon-inspired large round sign above entrance
+ball(mansion,0,14.5,8.9,2.25,mat.blue,24);
+ball(mansion,0,14.25,10.55,1.55,mat.white,24);
+ball(mansion,-.55,14.8,11.85,.23,mat.black);
+ball(mansion,.55,14.8,11.85,.23,mat.black);
+ball(mansion,0,14.1,12.02,.2,mat.red);
+cylinder(mansion,0,13.35,11.8,.8,.8,.12,mat.red,20);
+
+// House steps and garden
+for(let i=0;i<4;i++)box(mansion,0,.25+i*.2,11.6+i*.7,8-i*.7,.3,.9,M(0x777064));
+for(const side of [-1,1]){
  for(let i=0;i<4;i++){
-  const leaf=new THREE.Mesh(
-   new THREE.SphereGeometry(1.8-i*.16,16,14),
-   mat(i%2?0x356e48:0x477d50)
-  );
-  leaf.position.set((Math.random()-.5)*.5,3.2+i*.65,0);
-  leaf.scale.set(1.15,.9,1);
-  leaf.castShadow=true;
-  g.add(leaf);
+  const bush=ball(mansion,side*(13+i*.7),.65,5-i*4,.85,mat.leaf,10);
+  bush.scale.y=.7;
  }
- g.position.set(x,0,z);
- scene.add(g);
 }
 
-for(let z=-85;z<100;z+=12){
- tree(-14,z);
- tree(14,z+5);
+// Yellow glowing windows and entrance lights
+const mansionLights=[];
+for(const x of [-8,-4,4,8]){
+ const light=new THREE.PointLight(0xffbd55,2.2,16,2);
+ light.position.set(x,4,11);mansion.add(light);mansionLights.push(light);
+}
+for(const x of [-7,7]){
+ const light=new THREE.PointLight(0xffb94c,2.5,20,2);
+ light.position.set(x,12,11);mansion.add(light);mansionLights.push(light);
+}
+const mainGlow=new THREE.PointLight(0xffbd58,3,25,2);
+mainGlow.position.set(0,6,13);mansion.add(mainGlow);
+mansionLights.push(mainGlow);
+
+// TREES
+function tree(x,z,s=1){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);
+ cylinder(g,0,2,0,.24,.38,4,mat.trunk,7);
+ for(let i=0;i<4;i++){
+  const c=new THREE.Mesh(new THREE.ConeGeometry(2.1-i*.25,3.5,7),i%2?mat.leaf:mat.leaf2);
+  c.position.y=3.4+i*.8;c.castShadow=true;g.add(c);
+ }
+}
+for(let i=0;i<75;i++){
+ const side=Math.random()<.5?-1:1;
+ tree(side*(12+Math.random()*24),65-Math.random()*190,.7+Math.random()*.9);
 }
 
-// Street lamps
+// GRASS
+const grassGeo=new THREE.ConeGeometry(.09,.8,3);
+grassGeo.translate(0,.4,0);
+const grass=new THREE.InstancedMesh(grassGeo,mat.grass,2200);
+const dummy=new THREE.Object3D();
+for(let i=0;i<2200;i++){
+ const side=Math.random()<.5?-1:1;
+ dummy.position.set(side*(8+Math.random()*22),.05,65-Math.random()*190);
+ dummy.rotation.y=Math.random()*Math.PI;
+ const s=.5+Math.random()*.9;
+ dummy.scale.set(s,s,s);dummy.updateMatrix();
+ grass.setMatrixAt(i,dummy.matrix);
+}
+scene.add(grass);
+
+// STREET LIGHTS
+const lamps=[];
 function lamp(x,z){
- const pole=new THREE.Mesh(
-  new THREE.CylinderGeometry(.09,.13,5,10),
-  mat(0x273342,.55,.3)
- );
- pole.position.set(x,2.5,z);
- pole.castShadow=true;
- scene.add(pole);
-
- const bulb=new THREE.Mesh(
-  new THREE.SphereGeometry(.32,16,16),
-  new THREE.MeshBasicMaterial({color:0xffe1a0})
- );
- bulb.position.set(x,5.1,z);
- scene.add(bulb);
-
- const light=new THREE.PointLight(0xffd99a,3,15);
- light.position.copy(bulb.position);
- scene.add(light);
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ cylinder(g,0,2.7,0,.09,.14,5.4,M(0x292e30),8);
+ box(g,-.55,5.25,0,1.2,.12,.12,M(0x292e30));
+ ball(g,-1.1,5.02,0,.23,mat.yellow,10);
+ const light=new THREE.PointLight(0xffbd55,2.4,15,2);
+ light.position.set(-1.1,4.9,0);g.add(light);
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({color:0xffc15d,transparent:true,opacity:.2,depthWrite:false}));
+ sprite.position.set(-1.1,5,0);sprite.scale.set(3.5,3.5,1);g.add(sprite);
+ lamps.push({light,sprite,phase:Math.random()*8});
 }
-for(let z=-70;z<90;z+=22){
- lamp(-7.5,z);
- lamp(7.5,z);
-}
+for(let z=65;z>-125;z-=20){lamp(-8,z);lamp(8,z-9);}
+lamp(-8,-119);lamp(8,-119);
 
-// Doraemon character
-const player=new THREE.Group();
-scene.add(player);
+// PLAYER - LARGER CHARACTER WITH ANIMATED LIMBS
+const player=new THREE.Group();scene.add(player);
+const avatar=new THREE.Group();player.add(avatar);
+const blue=mat(0x0782c0),white=mat(0xf3f0e8),red=mat(0xc92a2c),black=mat(0x111416);
 
-function sphere(parent,r,color,x,y,z,sx=1,sy=1,sz=1){
- const m=new THREE.Mesh(
-  new THREE.SphereGeometry(r,32,24),
-  mat(color,.48)
- );
- m.position.set(x,y,z);
- m.scale.set(sx,sy,sz);
- m.castShadow=true;
- m.receiveShadow=true;
- parent.add(m);
- return m;
-}
+ball(avatar,0,1.45,0,.7,blue,20);
+const belly=ball(avatar,0,1.45,-.48,.48,white,20);belly.scale.set(1,.95,.35);
+ball(avatar,0,2.55,0,.96,blue,24);
+const face=ball(avatar,0,2.48,-.65,.76,white,24);face.scale.z=.36;
+ball(avatar,-.28,2.7,-.91,.12,black);
+ball(avatar,.28,2.7,-.91,.12,black);
+ball(avatar,-.28,2.74,-1.01,.04,white);
+ball(avatar,.28,2.74,-1.01,.04,white);
+ball(avatar,0,2.43,-.94,.14,red);
+const collar=new THREE.Mesh(new THREE.TorusGeometry(.61,.07,8,24),red);
+collar.position.set(0,1.93,0);collar.rotation.x=Math.PI/2;avatar.add(collar);
+ball(avatar,0,1.85,-.58,.17,mat.yellow);
 
-const blue=0x087bd7;
-const white=0xf5f6f2;
-const black=0x18202a;
-
-// Body and head
-sphere(player,.95,blue,0,1.1,0,.85,1,.72);
-sphere(player,1.05,blue,0,2.65,0,1,.95,.9);
-sphere(player,.79,white,0,2.48,.72,1,.72,.23);
-
-// Eyes
-for(const x of [-.25,.25]){
- sphere(player,.17,white,x,3.12,.77,.8,1.2,.45);
- sphere(player,.065,black,x,3.1,.91);
-}
-
-// Nose
-sphere(player,.13,0xe93443,0,2.82,.97);
-sphere(player,.045,0xffb6b6,0,2.87,1.08);
-
-// Mouth
-const mouthCurve=new THREE.QuadraticBezierCurve3(
- new THREE.Vector3(-.28,2.18,.91),
- new THREE.Vector3(0,1.98,.98),
- new THREE.Vector3(.28,2.18,.91)
-);
-const mouth=new THREE.Mesh(
- new THREE.TubeGeometry(mouthCurve,16,.025,8,false),
- mat(0x252525)
-);
-player.add(mouth);
-
-// Whiskers
+// Arms pivot at shoulders
+const arms=[];
 for(const side of [-1,1]){
- for(const y of [2.55,2.4,2.25]){
-  const points=[
-   new THREE.Vector3(side*.32,y,.91),
-   new THREE.Vector3(side*1.05,y+(2.4-y)*.18,.94)
-  ];
-  player.add(new THREE.Line(
-   new THREE.BufferGeometry().setFromPoints(points),
-   new THREE.LineBasicMaterial({color:0x222222})
-  ));
- }
+ const pivot=new THREE.Group();pivot.position.set(side*.73,1.9,0);avatar.add(pivot);
+ const arm=ball(pivot,0,-.48,0,.25,blue);arm.scale.set(.9,1.6,.9);
+ ball(pivot,0,-.88,-.04,.23,white);
+ arms.push(pivot);
 }
-
-// Collar and bell
-const collar=new THREE.Mesh(
- new THREE.TorusGeometry(.58,.075,12,40),
- mat(0xe83e4e)
-);
-collar.position.set(0,1.76,.12);
-player.add(collar);
-
-sphere(player,.17,0xffd22e,0,1.68,.73);
-sphere(player,.035,0x4c3920,0,1.68,.89);
-
-// Pocket
-const pocket=sphere(player,.34,white,0,1.25,.66,1,.65,.2);
-const pocketLine=new THREE.Mesh(
- new THREE.TorusGeometry(.27,.025,8,32,Math.PI),
- mat(0x9ca5ad)
-);
-pocketLine.position.set(0,1.34,.83);
-pocketLine.rotation.z=Math.PI;
-player.add(pocketLine);
-
-// Arms and feet
-const arms=[],feet=[];
+// Legs with visible feet
+const legs=[];
 for(const side of [-1,1]){
- const arm=sphere(player,.28,blue,side*.9,1.35,0,.8,1.5,.8);
- arms.push(arm);
- const hand=sphere(player,.23,white,side*1.02,.95,.12);
- const foot=sphere(player,.35,white,side*.38,.25,.1,1,.65,1.3);
- feet.push(foot);
+ const pivot=new THREE.Group();pivot.position.set(side*.32,.85,0);avatar.add(pivot);
+ cylinder(pivot,0,-.25,0,.2,.22,.65,blue,10);
+ const foot=ball(pivot,0,-.58,-.18,.36,white,14);
+ foot.scale.set(1,.55,1.3);
+ legs.push(pivot);
 }
+player.scale.setScalar(1.28);
+player.position.set(0,0,28);
 
-// Movement controls
-let yaw=0,moveX=0,moveY=0,running=false;
-let verticalVelocity=0,grounded=true;
-const cameraDistance=7;
-let cameraHeight=4.2;
-
-const joystick=document.getElementById('joystick');
-const stick=document.getElementById('stick');
-let joystickActive=false,joystickId=null;
-
-joystick.addEventListener('pointerdown',e=>{
- joystickActive=true;
- joystickId=e.pointerId;
- joystick.setPointerCapture(e.pointerId);
- updateJoystick(e);
-});
-joystick.addEventListener('pointermove',e=>{
- if(joystickActive&&e.pointerId===joystickId)updateJoystick(e);
-});
-function updateJoystick(e){
- const rect=joystick.getBoundingClientRect();
- const dx=e.clientX-(rect.left+rect.width/2);
- const dy=e.clientY-(rect.top+rect.height/2);
- const max=38;
- const length=Math.hypot(dx,dy);
- const scale=length>max?max/length:1;
- const x=dx*scale,y=dy*scale;
- stick.style.transform=`translate(${x}px,${y}px)`;
- moveX=x/max;
- moveY=y/max;
-}
-function resetJoystick(){
- joystickActive=false;
- moveX=0;
- moveY=0;
- stick.style.transform='translate(0,0)';
-}
-joystick.addEventListener('pointerup',resetJoystick);
-joystick.addEventListener('pointercancel',resetJoystick);
-
-const runButton=document.getElementById('run');
-runButton.addEventListener('pointerdown',e=>{
- e.preventDefault();
- running=true;
-});
-function stopRunning(){running=false}
-runButton.addEventListener('pointerup',stopRunning);
-runButton.addEventListener('pointercancel',stopRunning);
-runButton.addEventListener('pointerleave',stopRunning);
-
-function jump(){
- if(grounded){
-  verticalVelocity=8;
-  grounded=false;
- }
-}
-document.getElementById('jump').addEventListener('pointerdown',jump);
-
-// Keyboard
-const keys={};
-addEventListener('keydown',e=>{
- keys[e.key.toLowerCase()]=true;
- if(e.code==='Space')jump();
-});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-
-// Camera rotation
-let dragging=false,lastX=0,lastY=0,dragId=null;
-
-renderer.domElement.addEventListener('pointerdown',e=>{
- dragging=true;
- dragId=e.pointerId;
- lastX=e.clientX;
- lastY=e.clientY;
- renderer.domElement.setPointerCapture(e.pointerId);
-});
-renderer.domElement.addEventListener('pointermove',e=>{
- if(!dragging||e.pointerId!==dragId)return;
- const dx=e.clientX-lastX;
- const dy=e.clientY-lastY;
- yaw+=dx*.008;
- cameraHeight=THREE.MathUtils.clamp(cameraHeight+dy*.018,2.5,7);
- lastX=e.clientX;
- lastY=e.clientY;
-});
-renderer.domElement.addEventListener('pointerup',()=>dragging=false);
-renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
-
+// CAMERA
+let yaw=0,pitch=.08,zoom=8;
+const minZoom=.12,maxZoom=19;
 const target=new THREE.Vector3();
+const look=new THREE.Vector3();
+const canvas=renderer.domElement;
+let pointers=new Map(),pinchStart=0,pinchZoom=zoom;
 
-function updateCamera(){
- const offset=new THREE.Vector3(
-  Math.sin(yaw)*cameraDistance,
-  cameraHeight,
-  -Math.cos(yaw)*cameraDistance
- );
- camera.position.lerp(player.position.clone().add(offset),.16);
- target.copy(player.position);
- target.y+=2.1;
- camera.lookAt(target);
+function dist(){
+ const p=[...pointers.values()];
+ return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
 }
+canvas.addEventListener('pointerdown',e=>{
+ canvas.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){pinchStart=dist();pinchZoom=zoom;}
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;
+ const old=pointers.get(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>=2){
+  const d=dist();
+  if(pinchStart>0)zoom=THREE.MathUtils.clamp(pinchZoom*pinchStart/Math.max(1,d),minZoom,maxZoom);
+ }else{
+  yaw-=(e.clientX-old.x)*.010;
+  pitch=THREE.MathUtils.clamp(pitch+(e.clientY-old.y)*.009,-.48,1.12);
+ }
+});
+function pointerEnd(e){
+ pointers.delete(e.pointerId);
+ if(pointers.size===1)pinchStart=0;
+}
+canvas.addEventListener('pointerup',pointerEnd);
+canvas.addEventListener('pointercancel',pointerEnd);
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault();zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.015,minZoom,maxZoom);
+},{passive:false});
 
-// Game loop
+// MOVEMENT CONTROLS
+let mx=0,mz=0,running=false,velocityY=0,onGround=true;
+const joy=document.getElementById('joystick');
+const stick=document.getElementById('stick');
+let joyId=null;
+function joyMove(e){
+ const r=joy.getBoundingClientRect();
+ let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+ const len=Math.hypot(dx,dy),max=40;
+ if(len>max){dx=dx/len*max;dy=dy/len*max;}
+ stick.style.transform=`translate(${dx}px,${dy}px)`;
+ mx=dx/max;mz=dy/max;
+}
+joy.addEventListener('pointerdown',e=>{
+ joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);
+});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+function joyEnd(){joyId=null;mx=0;mz=0;stick.style.transform='translate(0,0)';}
+joy.addEventListener('pointerup',joyEnd);
+joy.addEventListener('pointercancel',joyEnd);
+
+const runBtn=document.getElementById('run');
+runBtn.addEventListener('pointerdown',e=>{e.preventDefault();running=true});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>runBtn.addEventListener(ev,()=>running=false));
+document.getElementById('jump').addEventListener('pointerdown',e=>{
+ e.preventDefault();if(onGround){velocityY=8.5;onGround=false;}
+});
+
+addEventListener('keydown',e=>{
+ if(e.key==='Shift')running=true;
+ if(e.key===' '&&onGround){velocityY=8.5;onGround=false;}
+ if(e.key==='w'||e.key==='ArrowUp')mz=-1;
+ if(e.key==='s'||e.key==='ArrowDown')mz=1;
+ if(e.key==='a'||e.key==='ArrowLeft')mx=-1;
+ if(e.key==='d'||e.key==='ArrowRight')mx=1;
+});
+addEventListener('keyup',e=>{
+ if(e.key==='Shift')running=false;
+ if(['w','s','ArrowUp','ArrowDown'].includes(e.key))mz=0;
+ if(['a','d','ArrowLeft','ArrowRight'].includes(e.key))mx=0;
+});
+
+// FOOTSTEP SOUND - generated locally, no audio download
+let audio=null,lastStep=0;
+function footstep(){
+ try{
+  if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume();
+  const osc=audio.createOscillator(),gain=audio.createGain();
+  osc.type='triangle';
+  osc.frequency.setValueAtTime(85+Math.random()*35,audio.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(38,audio.currentTime+.09);
+  gain.gain.setValueAtTime(.0001,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.12,audio.currentTime+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.12);
+  osc.connect(gain);gain.connect(audio.destination);
+  osc.start();osc.stop(audio.currentTime+.13);
+ }catch(e){}
+}
 const clock=new THREE.Clock();
-let walkTime=0;
+const crosshair=document.getElementById('crosshair');
+let stepTimer=0;
 
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
+ const t=clock.elapsedTime;
 
- let forward=-moveY;
- let sideways=-moveX;
+ // Movement relative to camera
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const direction=new THREE.Vector3();
+ direction.addScaledVector(right,mx);
+ direction.addScaledVector(forward,-mz);
+ if(direction.lengthSq()>1)direction.normalize();
 
- if(keys.w||keys.arrowup)forward=1;
- if(keys.s||keys.arrowdown)forward=-1;
- if(keys.a||keys.arrowleft)sideways=-1;
- if(keys.d||keys.arrowright)sideways=1;
-
- const moving=Math.abs(forward)+Math.abs(sideways)>.08;
- const speed=running?9:5.2;
-
+ const moving=direction.lengthSq()>.025;
+ const speed=running?14.5:9.5;
  if(moving){
-  const direction=new THREE.Vector3(sideways,0,forward).normalize();
-  const worldDirection=new THREE.Vector3(
-   direction.x*Math.cos(yaw)+direction.z*Math.sin(yaw),
-   0,
-   -direction.x*Math.sin(yaw)+direction.z*Math.cos(yaw)
-  );
+  player.position.addScaledVector(direction,speed*dt);
+  const wanted=Math.atan2(-direction.x,-direction.z);
+  let delta=wanted-player.rotation.y;
+  delta=Math.atan2(Math.sin(delta),Math.cos(delta));
+  player.rotation.y+=delta*Math.min(1,dt*18);
 
-  player.position.addScaledVector(worldDirection,speed*dt);
-  player.rotation.y=Math.atan2(worldDirection.x,worldDirection.z);
-
-  walkTime+=dt*(running?13:8);
-  feet[0].position.y=.25+Math.max(0,Math.sin(walkTime))*.16;
-  feet[1].position.y=.25+Math.max(0,Math.sin(walkTime+Math.PI))*.16;
-  arms[0].rotation.x=Math.sin(walkTime)*.4;
-  arms[1].rotation.x=-Math.sin(walkTime)*.4;
+  // Alternating footsteps and arm swing
+  const stepRate=running?.25:.39;
+  stepTimer+=dt;
+  if(stepTimer>=stepRate){stepTimer=0;footstep();}
+  const swing=Math.sin(t*(running?13:9))*.65;
+  legs[0].rotation.x=swing;
+  legs[1].rotation.x=-swing;
+  arms[0].rotation.x=-swing*.7;
+  arms[1].rotation.x=swing*.7;
+  avatar.position.y=Math.abs(Math.sin(t*(running?13:9)))*.07;
  }else{
-  feet[0].position.y=.25;
-  feet[1].position.y=.25;
-  arms[0].rotation.x=0;
-  arms[1].rotation.x=0;
+  avatar.position.y=0;
+  legs[0].rotation.x=THREE.MathUtils.damp(legs[0].rotation.x,0,12,dt);
+  legs[1].rotation.x=THREE.MathUtils.damp(legs[1].rotation.x,0,12,dt);
+  arms[0].rotation.x=THREE.MathUtils.damp(arms[0].rotation.x,0,12,dt);
+  arms[1].rotation.x=THREE.MathUtils.damp(arms[1].rotation.x,0,12,dt);
+  stepTimer=0;
  }
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-5.8,5.8);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-135,70);
 
- player.position.x=THREE.MathUtils.clamp(player.position.x,-45,45);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-85,85);
+ // Jump
+ velocityY-=20*dt;
+ player.position.y+=velocityY*dt;
+ if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true;}
 
- verticalVelocity-=20*dt;
- player.position.y+=verticalVelocity*dt;
+ // Grass wind motion
+ grass.rotation.z=Math.sin(t*1.2)*.012;
+ grass.rotation.x=Math.cos(t*.9)*.008;
 
- if(player.position.y<=0){
-  player.position.y=0;
-  verticalVelocity=0;
-  grounded=true;
+ // Flickering lights
+ for(const l of lamps){
+  const f=.72+.28*Math.abs(Math.sin(t*3+l.phase))+(Math.sin(t*12+l.phase)> .96?.5:0);
+  l.light.intensity=2.4*f;
+  l.sprite.material.opacity=.13+.1*f;
  }
+ mansionLights.forEach((l,i)=>{
+  l.intensity=1.7+Math.abs(Math.sin(t*3.3+i*2))*1.8;
+ });
 
- updateCamera();
+ // Smooth zoom to first-person POV
+ const pov=zoom<.65;
+ player.visible=!pov;
+ crosshair.style.display=pov?'block':'none';
+ const headY=player.position.y+3.35;
+ target.set(player.position.x,pov?headY:player.position.y+2.1,player.position.z);
+ const horizontal=Math.cos(pitch)*zoom;
+ const desired=new THREE.Vector3(
+  target.x+Math.sin(yaw)*horizontal,
+  target.y+Math.sin(pitch)*zoom,
+  target.z+Math.cos(yaw)*horizontal
+ );
+ camera.position.lerp(desired,1-Math.exp(-22*dt));
+ look.lerp(target,1-Math.exp(-24*dt));
+ camera.lookAt(look);
+
  renderer.render(scene,camera);
 }
-
-player.position.set(0,0,8);
-camera.position.set(0,5,15);
-updateCamera();
 animate();
 
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 });
 </script>
 </body>
