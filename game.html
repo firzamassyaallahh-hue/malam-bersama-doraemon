@@ -4,227 +4,547 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Malam Bersama Doraemon - 3D</title>
+<meta name="theme-color" content="#071426">
+<title>Malam Bersama Doraemon 3D</title>
 <style>
-*{margin:0;box-sizing:border-box}
-body{overflow:hidden;background:#071329;font-family:Arial;color:white}
-#game{width:100vw;height:100vh;display:block}
-#hud{position:fixed;top:15px;left:15px;z-index:5}
-#hud h2{font-size:17px;color:#70caff}
-#hud p{font-size:12px;margin-top:5px}
-#message{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#102b50dd;padding:12px 18px;border-radius:12px;font-size:13px;z-index:5;white-space:nowrap}
-#controls{position:fixed;bottom:65px;left:20px;display:grid;grid-template-columns:repeat(3,48px);gap:5px;z-index:6}
-#controls button{width:48px;height:48px;border:1px solid #8bcaff;background:#174a82cc;color:white;border-radius:12px;font-size:20px;touch-action:none}
-#controls button:active{background:#328fe7}
-#look{position:fixed;bottom:65px;right:20px;background:#174a82cc;border:1px solid #8bcaff;padding:12px;border-radius:12px;font-size:11px}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071426;font-family:Arial,sans-serif;touch-action:none;user-select:none}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:white}
+#top{position:absolute;top:15px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center}
+#brand{font-size:15px;font-weight:900;letter-spacing:1.5px;text-shadow:0 2px 8px #000}
+#mission{background:#07182dcc;padding:10px 15px;border:1px solid #ffffff35;border-radius:14px;font-size:12px}
+#joystick{position:absolute;bottom:25px;left:25px;width:120px;height:120px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff75;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#d9f3ff;border:3px solid white;box-shadow:0 3px 12px #0007}
+.actions{position:absolute;bottom:30px;right:25px;display:flex;gap:14px;align-items:end;pointer-events:auto}
+.action{width:66px;height:66px;border-radius:50%;border:2px solid #ffffffa0;background:#102c49e8;color:white;font-size:12px;font-weight:bold;touch-action:none}
+#jump{width:76px;height:76px;background:#087bdc}
+#hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font-size:11px;color:#ffffffb0;white-space:nowrap}
+#rotate{display:none;position:fixed;inset:0;z-index:10;background:#071426;color:white;align-items:center;justify-content:center;text-align:center;padding:30px}
+#rotate strong{font-size:23px}
+#rotate p{color:#b8d5ee;line-height:1.6}
+@media(orientation:portrait){#rotate{display:flex}}
 </style>
 </head>
 <body>
+<div id="game"></div>
 <div id="hud">
-<h2>🌙 MALAM BERSAMA DORAEMON</h2>
-<p>AREA: RUMAH NOBITA</p>
-<p id="status">Jelajahi lingkungan...</p>
+ <div id="top">
+  <div id="brand">DORAEMON 3D</div>
+  <div id="mission">🌙 MALAM PERTAMA · Jelajahi desa</div>
+ </div>
+ <div id="joystick"><div id="stick"></div></div>
+ <div class="actions">
+  <button class="action" id="run">LARI</button>
+  <button class="action" id="jump">LOMPAT</button>
+ </div>
+ <div id="hint">Geser layar untuk memutar kamera</div>
 </div>
-
-<div id="message">Selamat datang. Jelajahi rumah ini!</div>
-
-<div id="controls">
-<div></div><button data-move="forward">▲</button><div></div>
-<button data-move="left">◀</button><button data-move="backward">▼</button><button data-move="right">▶</button>
+<div id="rotate">
+ <div>
+  <div style="font-size:55px">📱</div>
+  <strong>Putar HP kamu</strong>
+  <p>Game ini dirancang untuk dimainkan dalam mode landscape.</p>
+ </div>
 </div>
-
-<div id="look">MODE 3D</div>
-<canvas id="game"></canvas>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x071329);
-scene.fog = new THREE.Fog(0x071329,20,65);
+const container=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x101b36);
+scene.fog=new THREE.FogExp2(0x101b36,.008);
 
-const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
-
-const renderer = new THREE.WebGLRenderer({
-canvas:document.getElementById('game'),
-antialias:false
-});
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.25;
+container.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0x91bdff,0x17202e,2));
+// Lighting
+scene.add(new THREE.HemisphereLight(0x9ecbff,0x263044,2.1));
 
-const moonLight = new THREE.DirectionalLight(0x9fcaff,2);
-moonLight.position.set(-10,20,10);
+const moonLight=new THREE.DirectionalLight(0xc4dcff,2.5);
+moonLight.position.set(-30,45,-25);
+moonLight.castShadow=true;
+moonLight.shadow.mapSize.set(1536,1536);
+moonLight.shadow.camera.left=-65;
+moonLight.shadow.camera.right=65;
+moonLight.shadow.camera.top=65;
+moonLight.shadow.camera.bottom=-65;
+moonLight.shadow.bias=-.0003;
 scene.add(moonLight);
 
-function material(color){
-return new THREE.MeshStandardMaterial({color});
+// Procedural textures
+function makeTexture(base,spots,count,size=512){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle=base;
+ ctx.fillRect(0,0,size,size);
+ for(let i=0;i<count;i++){
+  const x=Math.random()*size;
+  const y=Math.random()*size;
+  const r=1+Math.random()*5;
+  ctx.globalAlpha=.12+Math.random()*.22;
+  ctx.fillStyle=spots[Math.floor(Math.random()*spots.length)];
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.colorSpace=THREE.SRGBColorSpace;
+ return texture;
 }
 
-function cube(x,y,z,sx,sy,sz,color){
-const obj=new THREE.Mesh(
-new THREE.BoxGeometry(sx,sy,sz),
-material(color)
-);
-obj.position.set(x,y,z);
-scene.add(obj);
-return obj;
-}
+const grassTexture=makeTexture('#355a3c',['#6c8d4c','#243e2e','#9aab64'],5000);
+grassTexture.repeat.set(18,18);
+
+const roadTexture=makeTexture('#303b49',['#53606b','#1e2834','#68717a'],3000);
+roadTexture.repeat.set(3,24);
+
+const wallTexture=makeTexture('#c7bba7',['#e6d9c4','#958b7e','#b2a38f'],1800);
+
+const grassMat=new THREE.MeshStandardMaterial({
+ map:grassTexture,roughness:1
+});
+const roadMat=new THREE.MeshStandardMaterial({
+ map:roadTexture,roughness:.95
+});
 
 // Ground
-cube(0,-.3,0,100,.5,100,0x182b35);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),grassMat);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
 
-// Road
-cube(0,-.02,8,100,.1,4,0x303b4c);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(13,190),roadMat);
+road.rotation.x=-Math.PI/2;
+road.position.y=.025;
+road.receiveShadow=true;
+scene.add(road);
 
-// House
-cube(0,2,-10,13,4,9,0xddd2b7);
-cube(0,4.6,-10,15,1,10,0x273c59);
+const lineMat=new THREE.MeshStandardMaterial({color:0xd9d2a9});
+for(let z=-90;z<100;z+=10){
+ const line=new THREE.Mesh(new THREE.BoxGeometry(.18,.025,4),lineMat);
+ line.position.set(0,.05,z);
+ scene.add(line);
+}
 
-// Roof
-const roof = new THREE.Mesh(
-new THREE.ConeGeometry(9,4,4),
-material(0x263d60)
+// Moon
+const moon=new THREE.Mesh(
+ new THREE.SphereGeometry(5,32,32),
+ new THREE.MeshBasicMaterial({color:0xfff1c7})
 );
-roof.position.set(0,6.8,-10);
-roof.rotation.y=Math.PI/4;
-scene.add(roof);
+moon.position.set(-38,39,-75);
+scene.add(moon);
 
-// Door
-cube(0,1,-5.42,1.5,2.3,.15,0x714a32);
+const moonGlow=new THREE.PointLight(0xffe8bd,1.5,100);
+moonGlow.position.copy(moon.position);
+scene.add(moonGlow);
 
-// Windows
-cube(-4,2.5,-5.4,2,1.5,.15,0x75bde7);
-cube(4,2.5,-5.4,2,1.5,.15,0x75bde7);
+// Stars
+const starPositions=[];
+for(let i=0;i<650;i++){
+ const x=(Math.random()-.5)*230;
+ const y=18+Math.random()*85;
+ const z=(Math.random()-.5)*230;
+ starPositions.push(x,y,z);
+}
+const starGeometry=new THREE.BufferGeometry();
+starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
+const stars=new THREE.Points(
+ starGeometry,
+ new THREE.PointsMaterial({color:0xffffff,size:.32,sizeAttenuation:true})
+);
+scene.add(stars);
+
+// Materials
+const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({
+ color,roughness,metalness
+});
+const wood=mat(0x765039);
+const roofMat=mat(0x354d70);
+const glass=mat(0x8ddcff,.2);
+const warmGlass=new THREE.MeshStandardMaterial({
+ color:0xffd78a,emissive:0xffa52b,emissiveIntensity:.45
+});
+
+function box(parent,w,h,d,material,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
+}
+
+// Houses
+function house(x,z,color){
+ const g=new THREE.Group();
+ const walls=new THREE.Mesh(
+  new THREE.BoxGeometry(10,5.5,8),
+  new THREE.MeshStandardMaterial({map:wallTexture,color,roughness:.95})
+ );
+ walls.position.y=2.75;
+ walls.castShadow=true;
+ walls.receiveShadow=true;
+ g.add(walls);
+
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(7.5,3.8,4),roofMat);
+ roof.rotation.y=Math.PI/4;
+ roof.position.y=7.2;
+ roof.scale.z=.85;
+ roof.castShadow=true;
+ g.add(roof);
+
+ box(g,1.5,2.8,.18,wood,0,1.4,4.08);
+
+ for(const wx of [-3,3]){
+  box(g,2.1,1.7,.15,mat(0x293e50),wx,3.5,4.12);
+  box(g,1.75,1.35,.08,glass,wx,3.5,4.2);
+  box(g,.08,1.4,.08,mat(0xe3e3db),wx,3.5,4.26);
+  box(g,1.8,.08,.08,mat(0xe3e3db),wx,3.5,4.26);
+ }
+ g.position.set(x,0,z);
+ scene.add(g);
+}
+
+house(-19,-22,0xd6c4a8);
+house(19,-37,0xc6d0df);
+house(-20,13,0xc4b5a5);
+house(20,25,0xd5c6a9);
+house(-20,52,0xc3c9d7);
+house(20,60,0xd4bda7);
 
 // Trees
-for(let i=0;i<16;i++){
-const x=(Math.random()-.5)*55;
-const z=(Math.random()-.5)*55;
-if(Math.abs(x)<10&&z<-4)continue;
+function tree(x,z){
+ const g=new THREE.Group();
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.3,.5,3.5,10),wood
+ );
+ trunk.position.y=1.75;
+ trunk.castShadow=true;
+ g.add(trunk);
 
-cube(x,1,z,.5,2,.5,0x70472e);
+ for(let i=0;i<4;i++){
+  const leaf=new THREE.Mesh(
+   new THREE.SphereGeometry(1.8-i*.16,16,14),
+   mat(i%2?0x356e48:0x477d50)
+  );
+  leaf.position.set((Math.random()-.5)*.5,3.2+i*.65,0);
+  leaf.scale.set(1.15,.9,1);
+  leaf.castShadow=true;
+  g.add(leaf);
+ }
+ g.position.set(x,0,z);
+ scene.add(g);
+}
 
-const leaves=new THREE.Mesh(
-new THREE.ConeGeometry(2,5,6),
-material(0x164c43)
-);
-leaves.position.set(x,4,z);
-scene.add(leaves);
+for(let z=-85;z<100;z+=12){
+ tree(-14,z);
+ tree(14,z+5);
 }
 
 // Street lamps
-for(let i=0;i<5;i++){
-const x=-15+i*7;
-cube(x,2,5,.15,4,.15,0x53657a);
-const light=new THREE.PointLight(0x75baff,5,10);
-light.position.set(x,4,5);
-scene.add(light);
+function lamp(x,z){
+ const pole=new THREE.Mesh(
+  new THREE.CylinderGeometry(.09,.13,5,10),
+  mat(0x273342,.55,.3)
+ );
+ pole.position.set(x,2.5,z);
+ pole.castShadow=true;
+ scene.add(pole);
+
+ const bulb=new THREE.Mesh(
+  new THREE.SphereGeometry(.32,16,16),
+  new THREE.MeshBasicMaterial({color:0xffe1a0})
+ );
+ bulb.position.set(x,5.1,z);
+ scene.add(bulb);
+
+ const light=new THREE.PointLight(0xffd99a,3,15);
+ light.position.copy(bulb.position);
+ scene.add(light);
+}
+for(let z=-70;z<90;z+=22){
+ lamp(-7.5,z);
+ lamp(7.5,z);
 }
 
-// Player
-const player = new THREE.Group();
+// Doraemon character
+const player=new THREE.Group();
 scene.add(player);
 
-const body = new THREE.Mesh(
-new THREE.CylinderGeometry(.38,.42,1.1,8),
-material(0x398dff)
-);
-body.position.y=1;
-player.add(body);
-
-const head = new THREE.Mesh(
-new THREE.SphereGeometry(.42,12,10),
-material(0xffd4ae)
-);
-head.position.y=1.85;
-player.add(head);
-
-const hair = new THREE.Mesh(
-new THREE.SphereGeometry(.44,12,8),
-material(0x25232c)
-);
-hair.scale.set(1,.5,1);
-hair.position.y=2.08;
-player.add(hair);
-
-player.position.set(0,0,5);
-
-const keys={};
-let yaw=0;
-
-function move(key,value){
-keys[key]=value;
+function sphere(parent,r,color,x,y,z,sx=1,sy=1,sz=1){
+ const m=new THREE.Mesh(
+  new THREE.SphereGeometry(r,32,24),
+  mat(color,.48)
+ );
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
 }
 
-document.querySelectorAll('[data-move]').forEach(btn=>{
-const key=btn.dataset.move;
-btn.addEventListener('pointerdown',e=>{
-e.preventDefault();
-move(key,true);
-});
-['pointerup','pointerleave','pointercancel'].forEach(ev=>{
-btn.addEventListener(ev,()=>move(key,false));
-});
-});
+const blue=0x087bd7;
+const white=0xf5f6f2;
+const black=0x18202a;
 
+// Body and head
+sphere(player,.95,blue,0,1.1,0,.85,1,.72);
+sphere(player,1.05,blue,0,2.65,0,1,.95,.9);
+sphere(player,.79,white,0,2.48,.72,1,.72,.23);
+
+// Eyes
+for(const x of [-.25,.25]){
+ sphere(player,.17,white,x,3.12,.77,.8,1.2,.45);
+ sphere(player,.065,black,x,3.1,.91);
+}
+
+// Nose
+sphere(player,.13,0xe93443,0,2.82,.97);
+sphere(player,.045,0xffb6b6,0,2.87,1.08);
+
+// Mouth
+const mouthCurve=new THREE.QuadraticBezierCurve3(
+ new THREE.Vector3(-.28,2.18,.91),
+ new THREE.Vector3(0,1.98,.98),
+ new THREE.Vector3(.28,2.18,.91)
+);
+const mouth=new THREE.Mesh(
+ new THREE.TubeGeometry(mouthCurve,16,.025,8,false),
+ mat(0x252525)
+);
+player.add(mouth);
+
+// Whiskers
+for(const side of [-1,1]){
+ for(const y of [2.55,2.4,2.25]){
+  const points=[
+   new THREE.Vector3(side*.32,y,.91),
+   new THREE.Vector3(side*1.05,y+(2.4-y)*.18,.94)
+  ];
+  player.add(new THREE.Line(
+   new THREE.BufferGeometry().setFromPoints(points),
+   new THREE.LineBasicMaterial({color:0x222222})
+  ));
+ }
+}
+
+// Collar and bell
+const collar=new THREE.Mesh(
+ new THREE.TorusGeometry(.58,.075,12,40),
+ mat(0xe83e4e)
+);
+collar.position.set(0,1.76,.12);
+player.add(collar);
+
+sphere(player,.17,0xffd22e,0,1.68,.73);
+sphere(player,.035,0x4c3920,0,1.68,.89);
+
+// Pocket
+const pocket=sphere(player,.34,white,0,1.25,.66,1,.65,.2);
+const pocketLine=new THREE.Mesh(
+ new THREE.TorusGeometry(.27,.025,8,32,Math.PI),
+ mat(0x9ca5ad)
+);
+pocketLine.position.set(0,1.34,.83);
+pocketLine.rotation.z=Math.PI;
+player.add(pocketLine);
+
+// Arms and feet
+const arms=[],feet=[];
+for(const side of [-1,1]){
+ const arm=sphere(player,.28,blue,side*.9,1.35,0,.8,1.5,.8);
+ arms.push(arm);
+ const hand=sphere(player,.23,white,side*1.02,.95,.12);
+ const foot=sphere(player,.35,white,side*.38,.25,.1,1,.65,1.3);
+ feet.push(foot);
+}
+
+// Movement controls
+let yaw=0,moveX=0,moveY=0,running=false;
+let verticalVelocity=0,grounded=true;
+const cameraDistance=7;
+let cameraHeight=4.2;
+
+const joystick=document.getElementById('joystick');
+const stick=document.getElementById('stick');
+let joystickActive=false,joystickId=null;
+
+joystick.addEventListener('pointerdown',e=>{
+ joystickActive=true;
+ joystickId=e.pointerId;
+ joystick.setPointerCapture(e.pointerId);
+ updateJoystick(e);
+});
+joystick.addEventListener('pointermove',e=>{
+ if(joystickActive&&e.pointerId===joystickId)updateJoystick(e);
+});
+function updateJoystick(e){
+ const rect=joystick.getBoundingClientRect();
+ const dx=e.clientX-(rect.left+rect.width/2);
+ const dy=e.clientY-(rect.top+rect.height/2);
+ const max=38;
+ const length=Math.hypot(dx,dy);
+ const scale=length>max?max/length:1;
+ const x=dx*scale,y=dy*scale;
+ stick.style.transform=`translate(${x}px,${y}px)`;
+ moveX=x/max;
+ moveY=y/max;
+}
+function resetJoystick(){
+ joystickActive=false;
+ moveX=0;
+ moveY=0;
+ stick.style.transform='translate(0,0)';
+}
+joystick.addEventListener('pointerup',resetJoystick);
+joystick.addEventListener('pointercancel',resetJoystick);
+
+const runButton=document.getElementById('run');
+runButton.addEventListener('pointerdown',e=>{
+ e.preventDefault();
+ running=true;
+});
+function stopRunning(){running=false}
+runButton.addEventListener('pointerup',stopRunning);
+runButton.addEventListener('pointercancel',stopRunning);
+runButton.addEventListener('pointerleave',stopRunning);
+
+function jump(){
+ if(grounded){
+  verticalVelocity=8;
+  grounded=false;
+ }
+}
+document.getElementById('jump').addEventListener('pointerdown',jump);
+
+// Keyboard
+const keys={};
 addEventListener('keydown',e=>{
-const map={
-w:'forward',ArrowUp:'forward',
-s:'backward',ArrowDown:'backward',
-a:'left',ArrowLeft:'left',
-d:'right',ArrowRight:'right'
-};
-if(map[e.key])keys[map[e.key]]=true;
+ keys[e.key.toLowerCase()]=true;
+ if(e.code==='Space')jump();
 });
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
-addEventListener('keyup',e=>{
-const map={
-w:'forward',ArrowUp:'forward',
-s:'backward',ArrowDown:'backward',
-a:'left',ArrowLeft:'left',
-d:'right',ArrowRight:'right'
-};
-if(map[e.key])keys[map[e.key]]=false;
+// Camera rotation
+let dragging=false,lastX=0,lastY=0,dragId=null;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ dragging=true;
+ dragId=e.pointerId;
+ lastX=e.clientX;
+ lastY=e.clientY;
+ renderer.domElement.setPointerCapture(e.pointerId);
 });
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!dragging||e.pointerId!==dragId)return;
+ const dx=e.clientX-lastX;
+ const dy=e.clientY-lastY;
+ yaw+=dx*.008;
+ cameraHeight=THREE.MathUtils.clamp(cameraHeight+dy*.018,2.5,7);
+ lastX=e.clientX;
+ lastY=e.clientY;
+});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+
+const target=new THREE.Vector3();
+
+function updateCamera(){
+ const offset=new THREE.Vector3(
+  Math.sin(yaw)*cameraDistance,
+  cameraHeight,
+  -Math.cos(yaw)*cameraDistance
+ );
+ camera.position.lerp(player.position.clone().add(offset),.16);
+ target.copy(player.position);
+ target.y+=2.1;
+ camera.lookAt(target);
+}
+
+// Game loop
+const clock=new THREE.Clock();
+let walkTime=0;
 
 function animate(){
-requestAnimationFrame(animate);
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
 
-const speed=.11;
-const forward=new THREE.Vector3(
--Math.sin(yaw),0,-Math.cos(yaw)
-);
-const right=new THREE.Vector3(
-Math.cos(yaw),0,-Math.sin(yaw)
-);
+ let forward=-moveY;
+ let sideways=-moveX;
 
-if(keys.forward)player.position.addScaledVector(forward,speed);
-if(keys.backward)player.position.addScaledVector(forward,-speed);
-if(keys.left)player.position.addScaledVector(right,-speed);
-if(keys.right)player.position.addScaledVector(right,speed);
+ if(keys.w||keys.arrowup)forward=1;
+ if(keys.s||keys.arrowdown)forward=-1;
+ if(keys.a||keys.arrowleft)sideways=-1;
+ if(keys.d||keys.arrowright)sideways=1;
 
-player.position.x=THREE.MathUtils.clamp(player.position.x,-45,45);
-player.position.z=THREE.MathUtils.clamp(player.position.z,-45,45);
+ const moving=Math.abs(forward)+Math.abs(sideways)>.08;
+ const speed=running?9:5.2;
 
-const cameraOffset=new THREE.Vector3(
-Math.sin(yaw)*8,5,Math.cos(yaw)*8
-);
-camera.position.copy(player.position).add(cameraOffset);
-camera.lookAt(player.position.x,1,player.position.z);
+ if(moving){
+  const direction=new THREE.Vector3(sideways,0,forward).normalize();
+  const worldDirection=new THREE.Vector3(
+   direction.x*Math.cos(yaw)+direction.z*Math.sin(yaw),
+   0,
+   -direction.x*Math.sin(yaw)+direction.z*Math.cos(yaw)
+  );
 
-renderer.render(scene,camera);
+  player.position.addScaledVector(worldDirection,speed*dt);
+  player.rotation.y=Math.atan2(worldDirection.x,worldDirection.z);
+
+  walkTime+=dt*(running?13:8);
+  feet[0].position.y=.25+Math.max(0,Math.sin(walkTime))*.16;
+  feet[1].position.y=.25+Math.max(0,Math.sin(walkTime+Math.PI))*.16;
+  arms[0].rotation.x=Math.sin(walkTime)*.4;
+  arms[1].rotation.x=-Math.sin(walkTime)*.4;
+ }else{
+  feet[0].position.y=.25;
+  feet[1].position.y=.25;
+  arms[0].rotation.x=0;
+  arms[1].rotation.x=0;
+ }
+
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-45,45);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-85,85);
+
+ verticalVelocity-=20*dt;
+ player.position.y+=verticalVelocity*dt;
+
+ if(player.position.y<=0){
+  player.position.y=0;
+  verticalVelocity=0;
+  grounded=true;
+ }
+
+ updateCamera();
+ renderer.render(scene,camera);
 }
 
+player.position.set(0,0,8);
+camera.position.set(0,5,15);
+updateCamera();
 animate();
 
 addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 });
-
 </script>
 </body>
 </html>
